@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конвертер Python в APK</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 30px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.2);
+            max-width: 700px;
+            width: 100%;
+            padding: 30px;
+            backdrop-filter: blur(2px);
+            transition: transform 0.3s;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        .sub {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 25px;
+        }
+        label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+            color: #444;
+        }
+        input, textarea, .file-area {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            font-size: 16px;
+            transition: 0.2s;
+            outline: none;
+            font-family: monospace;
+        }
+        input:focus, textarea:focus {
+            border-color: #764ba2;
+            box-shadow: 0 0 0 3px rgba(118,75,162,0.2);
+        }
+        textarea {
+            font-family: 'Consolas', monospace;
+            min-height: 200px;
+            resize: vertical;
+        }
+        .file-label {
+            background: #f0f0f0;
+            border: 2px dashed #ccc;
+            border-radius: 20px;
+            text-align: center;
+            padding: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .file-label:hover {
+            background: #e9e9e9;
+            border-color: #764ba2;
+        }
+        .preview-avatar {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .avatar-img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #764ba2;
+            background: white;
+        }
+        button {
+            width: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 10px;
+        }
+        button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .status {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 20px;
+            background: #f8f9fa;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+        .status.show {
+            display: block;
+        }
+        .download-link {
+            display: inline-block;
+            margin-top: 15px;
+            background: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 40px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .note {
+            font-size: 12px;
+            margin-top: 20px;
+            color: #777;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>🐍 Python → APK Конструктор</h1>
+    <div class="sub">Создай свой Android‑апк с реальным Python‑кодом</div>
+
+    <form id="buildForm">
+        <div class="form-group">
+            <label>📱 Название приложения</label>
+            <input type="text" id="appName" placeholder="Моё супер приложение" required>
+        </div>
+
+        <div class="form-group">
+            <label>🐍 Python код (основной скрипт)</label>
+            <textarea id="pythonCode" placeholder='print("Привет из APK!")' required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>🖼️ Аватарка / иконка (квадратное изображение)</label>
+            <div class="file-label" id="fileLabel">
+                📁 Выбрать изображение (PNG/JPG)
+                <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/jpg" style="display:none">
+            </div>
+            <div class="preview-avatar" id="avatarPreview" style="display:none">
+                <img class="avatar-img" id="avatarImg" alt="preview">
+                <span>Выбрано ✅</span>
+            </div>
+        </div>
+
+        <button type="submit">🚀 Собрать и скачать APK (реальный)</button>
+    </form>
+
+    <div id="statusBox" class="status"></div>
+    <div class="note">
+        ⚡ Сервер собирает APK с помощью python-for-android.<br>
+        Готовый файл будет содержать ваш код + иконку + название.
+    </div>
+</div>
+
+<script>
+    const avatarInput = document.getElementById('avatarInput');
+    const fileLabel = document.getElementById('fileLabel');
+    const avatarPreview = document.getElementById('avatarPreview');
+    const avatarImg = document.getElementById('avatarImg');
+    let selectedAvatarFile = null;
+
+    fileLabel.addEventListener('click', () => avatarInput.click());
+    avatarInput.addEventListener('change', (e) => {
+        if(e.target.files && e.target.files[0]) {
+            selectedAvatarFile = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                avatarImg.src = ev.target.result;
+                avatarPreview.style.display = 'flex';
+            };
+            reader.readAsDataURL(selectedAvatarFile);
+        }
+    });
+
+    const form = document.getElementById('buildForm');
+    const statusBox = document.getElementById('statusBox');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const appName = document.getElementById('appName').value.trim();
+        const pythonCode = document.getElementById('pythonCode').value;
+
+        if(!appName || !pythonCode) {
+            showStatus('❌ Заполните название и Python код', 'error');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('app_name', appName);
+        formData.append('python_code', pythonCode);
+        if(selectedAvatarFile) {
+            formData.append('avatar', selectedAvatarFile);
+        }
+
+        showStatus('⏳ Компиляция APK... Это может занять 2–5 минут. Ожидайте...', 'info');
+
+        try {
+            const response = await fetch('/build', {
+                method: 'POST',
+                body: formData
+            });
+
+            if(response.ok) {
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${appName.replace(/[^a-z0-9]/gi, '_')}.apk`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                showStatus('✅ Готово! APK создан и начал загрузку. Установите на Android.', 'success');
+            } else {
+                const errorText = await response.text();
+                showStatus(`❌ Ошибка сервера: ${errorText}`, 'error');
+            }
+        } catch(err) {
+            showStatus(`❌ Сетевая ошибка: ${err.message}`, 'error');
+        }
+    });
+
+    function showStatus(msg, type) {
+        statusBox.textContent = msg;
+        statusBox.classList.add('show');
+        if(type === 'error') statusBox.style.background = '#f8d7da';
+        else if(type === 'success') statusBox.style.background = '#d4edda';
+        else statusBox.style.background = '#cfe2ff';
+        setTimeout(() => {
+            if(type !== 'error') setTimeout(() => statusBox.classList.remove('show'), 5000);
+        }, 200);
+    }
+</script>
+</body>
+</html>
